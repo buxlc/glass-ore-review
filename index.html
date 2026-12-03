@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="科技英语 × 矿物加工：156 个术语、13 个工艺专题、28 类设备的六日复习与自测网站。">
+  <meta name="description" content="科技英语 × 矿物资源工程：原有 156 个术语与新增 39 个词汇，可分词库自测、默写。">
   <meta name="theme-color" content="#f7f4ee">
-  <title>科技英语 · 六日复习 | Glass & Mineral Processing</title>
+  <title>科技英语与矿物资源工程词汇 · 六日复习</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f1e1b'/%3E%3Cpath d='M32 10v44M10 32h44M16.5 16.5l31 31M47.5 16.5l-31 31' stroke='%23d97757' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=20261203a">
+  <link rel="stylesheet" href="styles.css?v=20261203b">
 </head>
 <body>
   <div class="page-grain" aria-hidden="true"></div>
@@ -53,7 +53,7 @@
         <div class="hero-copy">
           <p class="eyebrow"><span class="eyebrow-dot"></span>TECHNICAL ENGLISH · SIX-DAY SPRINT</p>
           <h1 id="homeTitle">把专业术语，<br>读成自己的<span class="ink-accent">语言</span>。</h1>
-          <p class="hero-lede">从玻璃的起源到现代回收，从破碎磨矿到磁化焙烧。用六天，把 <strong>156 个术语</strong> 放回工艺里，而不是留在单词表里。</p>
+          <p class="hero-lede">从玻璃的起源到矿物资源工程，从破碎磨矿到冶金提取。用六天把 <strong>195 个术语</strong> 放回工艺里，新增词库还可单独自测。</p>
 
           <div class="typing-line" aria-label="今日术语">
             <span class="typing-label">TODAY’S WORD</span>
@@ -72,7 +72,7 @@
           </div>
 
           <div class="hero-meta">
-            <span><b>156</b> 术语</span>
+            <span><b>195</b> 术语</span>
             <span class="meta-sep"></span>
             <span><b>13</b> 工艺专题</span>
             <span class="meta-sep"></span>
@@ -114,7 +114,7 @@
 
           <div class="today-mastery">
             <span class="micro-label">MASTERED</span>
-            <div><strong id="homeMastered">0</strong><span> / 156 词</span></div>
+            <div><strong id="homeMastered">0</strong><span> / <span id="homeMasteredTotal">195</span> 词</span></div>
             <i><b id="homeMasteredBar"></b></i>
           </div>
 
@@ -126,7 +126,7 @@
       </div>
 
       <div class="stat-strip" aria-label="内容统计">
-        <div class="stat"><span class="stat-num">156</span><span class="stat-label">去重术语</span><span class="stat-note">含 110 个英语词条 + 46 个专业概念</span></div>
+        <div class="stat"><span class="stat-num">195</span><span class="stat-label">去重术语</span><span class="stat-note">156 个原词条 + 39 个新增矿物资源工程词汇</span></div>
         <div class="stat"><span class="stat-num">06</span><span class="stat-label">主题日</span><span class="stat-note">5 天输入 + 1 天全库回测</span></div>
         <div class="stat"><span class="stat-num">13</span><span class="stat-label">工艺专题</span><span class="stat-note">从湿法冶金到高磷鲕状赤铁矿</span></div>
         <div class="stat"><span class="stat-num">28</span><span class="stat-label">设备图鉴</span><span class="stat-note">破碎、磨矿、分级、重选、磁选、浮选、电选</span></div>
@@ -378,7 +378,12 @@
           <button class="scope-source" data-scope-source="all">
             <span class="scope-source-icon">A</span>
             <b>全词库</b>
-            <small>固定数量，或全部 156 词</small>
+            <small>固定数量，或全部现有词汇</small>
+          </button>
+          <button class="scope-source" data-scope-source="extra">
+            <span class="scope-source-icon">+</span>
+            <b>新增矿物资源词汇</b>
+            <small id="extraTermsCount">39 个词条 · 单独自测</small>
           </button>
         </div>
       </div>
@@ -422,7 +427,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="data.js?v=20261125d"></script>
-  <script src="app.js?v=20261203a"></script>
+  <script src="data.js?v=20261203b"></script>
+  <script src="app.js?v=20261203b"></script>
 </body>
 </html>
