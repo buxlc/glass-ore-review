@@ -110,6 +110,7 @@
   let scopeSource = "all";
   let scopeDay = 1;
   let scopeQty = 20;
+  let scopeMode = "dual";
   let quizSession = null;
   let toastTimer = null;
   let confirmCallback = null;
@@ -486,6 +487,7 @@
           '<p>20 个词 × 释义与拼写双重验证；错词在 5 题后回炉，直到全部通过。</p>' +
           '<div class="day6-actions">' +
             '<button class="btn btn-primary" id="day6Quiz">开始 20 词双重验证 →</button>' +
+            '<button class="btn btn-ghost" id="day6SpellingQuiz">只默写 20 词 →</button>' +
             '<button class="btn btn-ghost" data-view="equipment">打开设备速查</button>' +
           "</div>" +
         "</div>" +
@@ -506,6 +508,8 @@
 
       const q = $("#day6Quiz");
       if (q) q.addEventListener("click", function () { startNormalQuiz(6); });
+      const spellingQ = $("#day6SpellingQuiz");
+      if (spellingQ) spellingQ.addEventListener("click", function () { startNormalQuiz(6, "spelling"); });
       return;
     }
 
@@ -735,9 +739,13 @@
   function renderScope() {
     const pool = scopePool();
     const selectedCount = scopeCount();
-    const questions = selectedCount * 2;
-    const minutes = Math.max(2, Math.ceil(questions * 0.28));
+    const perTerm = scopeMode === "spelling" ? 1 : 2;
+    const questions = selectedCount * perTerm;
+    const minutes = Math.max(2, Math.ceil(questions * (scopeMode === "spelling" ? 0.22 : 0.28)));
 
+    $$("#scopeModes .scope-mode").forEach(function (b) {
+      b.classList.toggle("is-active", b.getAttribute("data-scope-mode") === scopeMode);
+    });
     $$("#scopeSources .scope-source").forEach(function (b) {
       b.classList.toggle("is-active", b.getAttribute("data-scope-source") === scopeSource);
     });
@@ -766,15 +774,18 @@
         ? '<span class="scope-warning">词量较大，建议分 2–3 次完成；也可以选择 30 词。</span>'
         : '<span>答错会在 5 题后回炉，直到通过。</span>';
       summary.innerHTML =
-        '<div class="scope-summary-main"><strong>' + selectedCount + "</strong> 个词 × 2 关 = <strong>" + questions + "</strong> 题</div>" +
-        '<div class="scope-summary-meta">约 ' + minutes + " 分钟 · 来源：" + (scopeSource === "daily" ? "DAY " + pad(scopeDay) : "全词库") + "</div>" +
+        '<div class="scope-summary-main"><strong>' + selectedCount + "</strong> 个词 × " + (scopeMode === "spelling" ? "1 关默写" : "2 关") + " = <strong>" + questions + "</strong> 题</div>" +
+        '<div class="scope-summary-meta">约 ' + minutes + " 分钟 · 来源：" + (scopeSource === "daily" ? "DAY " + pad(scopeDay) : "全词库") + " · " + (scopeMode === "spelling" ? "只默写" : "双重验证") + "</div>" +
         warning;
     }
+    const startBtn = $("#scopeStart");
+    if (startBtn) startBtn.textContent = (scopeMode === "spelling" ? "开始只默写" : "开始双重验证") + " →";
   }
 
-  function openScope(source, day) {
+  function openScope(source, day, mode) {
     scopeSource = source || "all";
     if (day) scopeDay = day;
+    if (mode) scopeMode = mode;
     if (scopeSource === "daily" && !scopeDay) scopeDay = currentDay;
     const modal = $("#scopeModal");
     if (!modal) return;
@@ -806,7 +817,8 @@
       source: source,
       day: day,
       returnView: day ? "study" : "home",
-      title: source === "daily" ? "DAY " + pad(day) : "自由复习"
+      title: source === "daily" ? "DAY " + pad(day) : "自由复习",
+      quizKind: scopeMode
     });
   }
 
@@ -867,19 +879,27 @@
     };
   }
 
-  function buildDualQuestions(terms, pool) {
-    const meanings = terms.map(function (t) {
-      return makeQuestion(t, "en2zh", "choice", pool, "meaning");
-    });
+  function buildQuestions(terms, pool, quizKind) {
     const spellings = terms.map(function (t) {
       return makeQuestion(t, "zh2en", "spell", pool, "spelling");
     });
+    if (quizKind === "spelling") return spellings;
+    const meanings = terms.map(function (t) {
+      return makeQuestion(t, "en2zh", "choice", pool, "meaning");
+    });
     return meanings.concat(spellings);
+  }
+
+  function termPassed(session, term) {
+    const r = session.termResults[term.id];
+    if (!r) return false;
+    return session.quizKind === "spelling" ? !!r.spelling : !!(r.meaning && r.spelling);
   }
 
   function startTermsQuiz(terms, opts) {
     if (!terms.length) return toast("没有可测试的术语");
     const pool = opts.pool || terms;
+    const quizKind = opts.quizKind || "dual";
     const termResults = {};
     terms.forEach(function (t) {
       termResults[t.id] = {
@@ -895,14 +915,15 @@
       title: opts.title || "复习自测",
       day: opts.day || null,
       returnView: opts.returnView || "home",
+      quizKind: quizKind,
       pool: pool,
       terms: terms,
       termResults: termResults,
-      questions: buildDualQuestions(terms, pool),
+      questions: buildQuestions(terms, pool, quizKind),
       index: 0,
       correct: 0,
       firstCorrect: 0,
-      firstTotal: terms.length * 2,
+      firstTotal: terms.length * (quizKind === "spelling" ? 1 : 2),
       retriesScheduled: 0,
       errorById: {},
       termAttempts: {},
@@ -912,7 +933,7 @@
     });
   }
 
-  function startNormalQuiz(day) {
+  function startNormalQuiz(day, quizKind) {
     const pool = day === 6 ? TERMS.slice() : dayTerms(day);
     const count = day === 6 ? 20 : 12;
     if (!pool.length) return toast("这一日还没有可测试的术语");
@@ -923,11 +944,12 @@
       title: day === 6 ? "全库混合" : "DAY " + pad(day),
       day: day,
       returnView: "study",
-      pool: pool
+      pool: pool,
+      quizKind: quizKind || "dual"
     });
   }
 
-  function startReview(ids, returnView, day) {
+  function startReview(ids, returnView, day, quizKind) {
     const cleanIds = unique(ids).filter(function (id) { return TERM_BY_ID.has(id); });
     if (!cleanIds.length) return toast("没有需要回顾的错题");
     const terms = cleanIds.map(function (id) { return TERM_BY_ID.get(id); });
@@ -937,7 +959,8 @@
       title: "错题回顾",
       day: day || null,
       returnView: returnView || "wrong",
-      pool: TERMS
+      pool: TERMS,
+      quizKind: quizKind || "dual"
     });
   }
 
@@ -994,18 +1017,16 @@
     const q = s.questions[s.index];
     if (!q) return finishQuiz();
 
-    const passedTerms = s.terms.filter(function (t) {
-      const r = s.termResults[t.id];
-      return r && r.meaning && r.spelling;
-    }).length;
+    const passedTerms = s.terms.filter(function (t) { return termPassed(s, t); }).length;
     $("#quizCount").textContent = passedTerms + " / " + s.terms.length + " 词";
     $("#quizProgressBar").style.width = (passedTerms / Math.max(1, s.terms.length) * 100) + "%";
     $("#quizMode").textContent = (s.mode === "review" ? "错题回顾 · " : "") +
-      (q.kind === "spelling" ? "拼写轮" : "释义轮");
+      (s.quizKind === "spelling" ? "只默写" : "双重验证") +
+      " · " + (q.kind === "spelling" ? "拼写" : "释义");
 
     const typeLabel = q.isRetry
       ? "回炉 · 第 " + (q.retryNo || 1) + " 次"
-      : (q.type === "spell" ? "拼写题" : "选择题");
+      : (q.type === "spell" ? (s.quizKind === "spelling" ? "默写题" : "拼写题") : "选择题");
     const promptSub = q.type === "spell"
       ? "根据中文写出英文术语 · 不区分大小写"
       : "选择最准确的中文释义";
@@ -1072,13 +1093,20 @@
 
   function feedbackHtml(q) {
     const s = quizSession;
-    const r = s.termResults[q.term.id];
-    const bothPassed = r && r.meaning && r.spelling;
+    const passed = termPassed(s, q.term);
     if (q.isCorrect) {
-      return '<div class="feedback correct"><b>' + (q.kind === "spelling" ? "拼写正确。" : "释义正确。") + "</b> " +
+      const correctLabel = q.kind === "spelling"
+        ? (s.quizKind === "spelling" ? "默写通过。" : "拼写正确。")
+        : "释义正确。";
+      let note = "";
+      if (passed) {
+        note = s.quizKind === "spelling" ? " · 这个词已通过默写。" : " · 这个词的两关都通过了。";
+      } else if (s.quizKind !== "spelling") {
+        note = " · 还要通过另一关。";
+      }
+      return '<div class="feedback correct"><b>' + correctLabel + "</b> " +
         esc(q.term.en) + " — " + esc(q.term.zh) +
-        '<span class="feedback-note">' + esc(q.term.note) +
-          (bothPassed ? " · 这个词的两关都通过了。" : " · 还要通过另一关。") + "</span></div>";
+        '<span class="feedback-note">' + esc(q.term.note) + note + "</span></div>";
     }
     return '<div class="feedback wrong"><b>再记一次：</b> ' +
       esc(q.term.en) + " — " + esc(q.term.zh) +
@@ -1095,10 +1123,11 @@
 
     let left;
     if (q.answered) {
-      const r = s.termResults[q.term.id];
-      const bothPassed = r && r.meaning && r.spelling;
+      const passed = termPassed(s, q.term);
       left = q.isCorrect
-        ? (bothPassed ? "这个词已完全通过。" : "这一关通过，继续另一关。")
+        ? (passed
+            ? (s.quizKind === "spelling" ? "这个词已通过默写。" : "这个词已完全通过。")
+            : "这一关通过，继续另一关。")
         : "已放入回炉队列，约 5 题后再次出现。";
     } else if (q.type === "choice") {
       left = "按 1–4 快速选择 · Enter 继续";
@@ -1229,14 +1258,13 @@
     const s = quizSession;
 
     const incomplete = s.terms.filter(function (t) {
-      const r = s.termResults[t.id];
-      return !r || !r.meaning || !r.spelling;
+      return !termPassed(s, t);
     });
     if (incomplete.length) {
       const start = s.questions.length;
       incomplete.forEach(function (t) {
         const r = s.termResults[t.id];
-        if (!r.meaning) s.questions.push(makeQuestion(t, "en2zh", "choice", s.pool, "meaning"));
+        if (s.quizKind !== "spelling" && !r.meaning) s.questions.push(makeQuestion(t, "en2zh", "choice", s.pool, "meaning"));
         if (!r.spelling) s.questions.push(makeQuestion(t, "zh2en", "spell", s.pool, "spelling"));
       });
       s.index = start;
@@ -1251,13 +1279,21 @@
 
     s.terms.forEach(function (t) {
       const r = s.termResults[t.id];
-      state.mastery[t.id] = { meaning: !!r.meaning, spelling: !!r.spelling, at: now };
+      const prev = getMastery(t.id);
+      const mergedMeaning = !!(prev.meaning || r.meaning || s.quizKind === "spelling");
+      const mergedSpelling = !!(prev.spelling || r.spelling);
+      const fullyMastered = mergedMeaning && mergedSpelling;
+      state.mastery[t.id] = {
+        meaning: mergedMeaning,
+        spelling: mergedSpelling,
+        at: fullyMastered ? now : (prev.at || null)
+      };
       const errs = s.errorById[t.id] || 0;
       if (errs > 0) {
         const parts = Object.keys(s.failedParts[t.id] || {}).sort();
         markWrong(t, errs, parts);
       }
-      if (s.mode === "review" || errs > 0) markResolved(t.id);
+      if (fullyMastered) markResolved(t.id);
     });
 
     if (s.mode === "normal" && s.day) {
@@ -1280,10 +1316,11 @@
   function renderResult(pct) {
     const s = quizSession;
     const isReview = s.mode === "review";
+    const isSpelling = s.quizKind === "spelling";
     const errorIds = Object.keys(s.errorById).filter(function (id) { return s.errorById[id] > 0; });
-    const retryTerms = errorIds.map(function (id) { return TERM_BY_ID.get(id); }).filter(Boolean);
     const remaining = isReview ? openWrongItems().length : 0;
     const perfect = errorIds.length === 0;
+    const fullyMasteredNow = s.terms.filter(function (t) { return isMastered(t); }).length;
 
     $("#quizCount").textContent = s.terms.length + " / " + s.terms.length + " 词";
     $("#quizProgressBar").style.width = "100%";
@@ -1291,10 +1328,17 @@
     let headline;
     let copy;
     if (isReview) {
-      headline = remaining === 0 ? "错题清零。" : "本次订正完成。";
-      copy = remaining === 0
-        ? "所有未订正错题都通过了释义与拼写两关，错题本已经清空。"
-        : "本次回顾的词已全部通过；错题本里还有 " + remaining + " 个未订正条目。";
+      headline = isSpelling ? "本次默写完成。" : (remaining === 0 ? "错题清零。" : "本次订正完成。");
+      copy = isSpelling
+        ? "本次回顾的词都通过了默写；释义是否掌握，可在双重验证模式里继续确认。"
+        : (remaining === 0
+            ? "所有未订正错题都通过了释义与拼写两关，错题本已经清空。"
+            : "本次回顾的词已全部通过；错题本里还有 " + remaining + " 个未订正条目。");
+    } else if (isSpelling) {
+      headline = perfect ? "一次全拼对。" : "全部拼对。";
+      copy = perfect
+        ? "所有 " + s.terms.length + " 个词都一次默写正确，没有触发回炉。"
+        : "首答拼写正确率 " + pct + "%。有 " + errorIds.length + " 个词进入回炉队列，最终都默写通过。";
     } else if (perfect) {
       headline = "一次全过。";
       copy = "所有 " + s.terms.length + " 个词都一次通过了释义与拼写，没有触发回炉。";
@@ -1350,7 +1394,10 @@
       "<h2>" + headline + "</h2>" +
       "<p>" + copy + "</p>" +
       '<div class="result-stats">' +
-        '<span><b>' + s.terms.length + " / " + s.terms.length + "</b>完全掌握</span>" +
+        (isSpelling
+          ? '<span><b>' + s.terms.length + " / " + s.terms.length + "</b>默写通过</span>" +
+            '<span><b>' + fullyMasteredNow + " / " + s.terms.length + "</b>完全掌握</span>"
+          : '<span><b>' + s.terms.length + " / " + s.terms.length + "</b>完全掌握</span>") +
         '<span><b>' + s.firstCorrect + " / " + s.firstTotal + "</b>首答正确</span>" +
         '<span><b>' + s.retriesScheduled + "</b>次回炉</span>" +
       "</div>" +
@@ -1538,6 +1585,13 @@
     if (scopeModal) scopeModal.addEventListener("click", function (e) {
       if (e.target === scopeModal) closeScope();
     });
+    const scopeModes = $("#scopeModes");
+    if (scopeModes) scopeModes.addEventListener("click", function (e) {
+      const btn = e.target.closest("[data-scope-mode]");
+      if (!btn) return;
+      scopeMode = btn.getAttribute("data-scope-mode");
+      renderScope();
+    });
     const scopeSources = $("#scopeSources");
     if (scopeSources) scopeSources.addEventListener("click", function (e) {
       const btn = e.target.closest("[data-scope-source]");
@@ -1566,6 +1620,8 @@
 
     const startQuiz = $("#studyStartQuiz");
     if (startQuiz) startQuiz.addEventListener("click", function () { startNormalQuiz(currentDay); });
+    const spellingQuiz = $("#spellingQuizBtn");
+    if (spellingQuiz) spellingQuiz.addEventListener("click", function () { startNormalQuiz(currentDay, "spelling"); });
     const endQuiz = $("#studyEndQuiz");
     if (endQuiz) endQuiz.addEventListener("click", function () { startNormalQuiz(currentDay); });
 
