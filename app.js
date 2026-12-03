@@ -7,7 +7,10 @@
 
   const DATA = window.REVIEW_DATA;
   const TERMS = DATA.terms;
-  const TERM_BY_ID = new Map(TERMS.map(function (t) { return [t.id, t]; }));
+  const EXTRA_TERMS = DATA.extraTerms || [];
+  EXTRA_TERMS.forEach(function (term) { term.extra = true; term.day = 0; });
+  const ALL_TERMS = TERMS.concat(EXTRA_TERMS);
+  const TERM_BY_ID = new Map(ALL_TERMS.map(function (t) { return [t.id, t]; }));
   const STORAGE_KEY = "glass-ore-review.v1";
 
   const $ = function (sel, root) { return (root || document).querySelector(sel); };
@@ -336,10 +339,13 @@
     if (ringDays) ringDays.textContent = completedDays();
     if (ringFg) ringFg.style.strokeDashoffset = String(326.73 * (1 - completedDays() / 6));
     const totalMastered = masteredCount(TERMS);
+    const allMastered = masteredCount(ALL_TERMS);
     const homeMastered = $("#homeMastered");
     const homeBar = $("#homeMasteredBar");
-    if (homeMastered) homeMastered.textContent = totalMastered;
-    if (homeBar) homeBar.style.width = (totalMastered / TERMS.length * 100) + "%";
+    const homeMasteredTotal = $("#homeMasteredTotal");
+    if (homeMastered) homeMastered.textContent = allMastered;
+    if (homeMasteredTotal) homeMasteredTotal.textContent = ALL_TERMS.length;
+    if (homeBar) homeBar.style.width = (allMastered / ALL_TERMS.length * 100) + "%";
     if (nextTitle) nextTitle.textContent = recDay.title;
     if (nextMeta) {
       nextMeta.textContent = "DAY " + pad(rec) + " · " + dayTermCount(rec) + " 个术语 · 双重验证";
@@ -652,9 +658,10 @@
       const parts = (w.parts || []).map(function (p) {
         return p === "meaning" ? "释义" : "拼写";
       }).join(" + ");
+      const sourceLabel = term.extra ? "新增词汇" : "DAY " + pad(w.day);
       return '<div class="wrong-row' + (w.resolved ? " is-resolved" : "") + '">' +
         '<span class="wrong-status-dot" aria-hidden="true">✓</span>' +
-        '<div><span class="wrong-term">' + esc(term.en) + '</span><span class="wrong-day">DAY ' + pad(w.day) + " · " + (w.resolved ? "已订正" : "未订正") + (parts ? " · " + parts : "") + "</span></div>" +
+        '<div><span class="wrong-term">' + esc(term.en) + '</span><span class="wrong-day">' + sourceLabel + " · " + (w.resolved ? "已订正" : "未订正") + (parts ? " · " + parts : "") + "</span></div>" +
         '<span class="wrong-zh">' + esc(term.zh) + "</span>" +
         '<span class="wrong-meta">错 ' + w.count + ' 次<br>' + dateTimeLabel(w.lastWrongAt) + "</span>" +
         '<span class="wrong-action"><button class="btn btn-ghost" data-review-id="' + w.id + '">再做一次</button></span>' +
@@ -701,13 +708,15 @@
   /* ---------------- Scope picker ---------------- */
 
   function scopePool() {
-    return scopeSource === "daily" ? dayTerms(scopeDay) : TERMS.slice();
+    if (scopeSource === "daily") return dayTerms(scopeDay);
+    if (scopeSource === "extra") return EXTRA_TERMS.slice();
+    return TERMS.slice();
   }
 
   function scopeCount() {
     const pool = scopePool();
     if (scopeSource === "daily") return Math.min(12, pool.length);
-    if (scopeQty === "all") return pool.length;
+    if (scopeQty === "all" || scopeSource === "extra") return pool.length;
     return Math.min(Number(scopeQty) || 20, pool.length);
   }
 
@@ -753,7 +762,11 @@
     const dayBlock = $("#scopeDailyBlock");
     const qtyBlock = $("#scopeQuantityBlock");
     if (dayBlock) dayBlock.hidden = scopeSource !== "daily";
-    if (qtyBlock) qtyBlock.hidden = scopeSource === "daily";
+    if (qtyBlock) qtyBlock.hidden = scopeSource === "daily" || scopeSource === "extra";
+    const allSource = $('#scopeSources [data-scope-source="all"]');
+    if (allSource) allSource.querySelector("small").textContent = "固定数量，或全部 " + TERMS.length + " 词";
+    const extraCount = $("#extraTermsCount");
+    if (extraCount) extraCount.textContent = EXTRA_TERMS.length + " 个词条 · 单独自测";
 
     const dayGrid = $("#scopeDayGrid");
     if (dayGrid) {
@@ -775,7 +788,7 @@
         : '<span>答错会在 5 题后回炉，直到通过。</span>';
       summary.innerHTML =
         '<div class="scope-summary-main"><strong>' + selectedCount + "</strong> 个词 × " + (scopeMode === "spelling" ? "1 关默写" : "2 关") + " = <strong>" + questions + "</strong> 题</div>" +
-        '<div class="scope-summary-meta">约 ' + minutes + " 分钟 · 来源：" + (scopeSource === "daily" ? "DAY " + pad(scopeDay) : "全词库") + " · " + (scopeMode === "spelling" ? "只默写" : "双重验证") + "</div>" +
+        '<div class="scope-summary-meta">约 ' + minutes + " 分钟 · 来源：" + (scopeSource === "daily" ? "DAY " + pad(scopeDay) : (scopeSource === "extra" ? "新增矿物资源词汇" : "全词库")) + " · " + (scopeMode === "spelling" ? "只默写" : "双重验证") + "</div>" +
         warning;
     }
     const startBtn = $("#scopeStart");
@@ -817,7 +830,8 @@
       source: source,
       day: day,
       returnView: day ? "study" : "home",
-      title: source === "daily" ? "DAY " + pad(day) : "自由复习",
+      title: source === "daily" ? "DAY " + pad(day) : (source === "extra" ? "新增矿物资源词汇" : "自由复习"),
+      pool: source === "extra" ? ALL_TERMS : undefined,
       quizKind: scopeMode
     });
   }
@@ -975,7 +989,7 @@
 
     $("#quizDay").textContent = session.mode === "review"
       ? (session.day ? "DAY " + pad(session.day) + " · REVIEW" : "ERROR LOG")
-      : (session.source === "all" ? "FREE REVIEW" : (session.day ? "DAY " + pad(session.day) : "REVIEW"));
+      : (session.source === "all" ? "FREE REVIEW" : (session.source === "extra" ? "NEW VOCABULARY" : (session.day ? "DAY " + pad(session.day) : "REVIEW")));
     $("#quizMode").textContent = session.mode === "review" ? "错题回顾" : session.title;
 
     renderQuestion();
@@ -1354,7 +1368,7 @@
       ? '<button class="btn btn-primary" id="resultReview">再练本次错词（' + errorIds.length + "）</button>"
       : "";
     const actionRetry = '<button class="btn btn-ghost" id="resultRetry">' + (isReview ? "再回顾一轮" : "再测一轮") + "</button>";
-    const actionClose = '<button class="btn btn-ghost" id="resultClose">' + (isReview ? (s.returnView === "study" && s.day ? "返回学习" : "返回错题本") : (s.source === "all" ? "返回总览" : "返回学习")) + "</button>";
+    const actionClose = '<button class="btn btn-ghost" id="resultClose">' + (isReview ? (s.returnView === "study" && s.day ? "返回学习" : "返回错题本") : (s.source === "all" || s.source === "extra" ? "返回总览" : "返回学习")) + "</button>";
 
     const board = errorIds.map(function (id) {
       const term = TERM_BY_ID.get(id);
