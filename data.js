@@ -1,6 +1,6 @@
 /* 科技英语 · 六日复习 —— 内容数据
  * 去重规则：raw material(s)、manufacturer(s) 合并；重复出现的重选/磁选/浮选/电选只保留一条。
- * 共 156 个术语 + 13 个工艺专题 + 28 类设备。
+ * 156 个原计划术语 + 39 个新增矿物资源工程词汇 + 13 个工艺专题 + 28 类设备。
  */
 window.REVIEW_DATA = {
   meta: {
@@ -315,6 +315,49 @@ window.REVIEW_DATA = {
       equip: ["地质勘探", "采矿装备", "选矿设备", "冶金反应器"],
       route: ["资源", "开采", "加工", "材料"]
     }
+  ],
+
+  extraTerms: [
+    /* ---------- 新增词汇 · 矿物资源工程 ---------- */
+    { id: "x01", en: "blasting", zh: "爆破", track: "mining", kind: "concept", note: "利用炸药破碎岩体；常用词组 controlled blasting（控制爆破）。" },
+    { id: "x02", en: "aluminum", zh: "铝", track: "mining", kind: "word", note: "英式拼写 aluminium；本词条默写以 aluminum 为标准答案。" },
+    { id: "x03", en: "coke", zh: "焦炭", track: "mining", kind: "word", note: "煤经高温干馏得到的固体燃料和还原剂。" },
+    { id: "x04", en: "flotation reagent(s)", zh: "浮选药剂", track: "mining", kind: "concept", note: "包括捕收剂 collector、起泡剂 frother、抑制剂 depressant、活化剂 activator 等。" },
+    { id: "x05", en: "collector", zh: "捕收剂", track: "mining", kind: "concept", note: "使目标矿物表面疏水、易附着气泡的浮选药剂。" },
+    { id: "x06", en: "frother", zh: "起泡剂", track: "mining", kind: "word", note: "促进形成并稳定适宜大小气泡的浮选药剂。" },
+    { id: "x07", en: "depressant", zh: "抑制剂", track: "mining", kind: "word", note: "降低特定矿物可浮性、抑制其上浮的浮选药剂。" },
+    { id: "x08", en: "activator", zh: "活化剂", track: "mining", kind: "word", note: "改善矿物表面性质、增强其可浮性的浮选药剂。" },
+    { id: "x09", en: "quartz", zh: "石英", track: "mining", kind: "word", note: "主要成分为二氧化硅的常见造岩矿物。" },
+    { id: "x10", en: "concentrate", zh: "精矿", track: "mining", kind: "concept", note: "选矿后有用矿物富集的产品。" },
+    { id: "x11", en: "tailings", zh: "尾矿", track: "mining", kind: "concept", note: "选矿后有用组分含量较低的排出物；常用复数形式。" },
+    { id: "x12", en: "screening equipment", zh: "筛分设备", track: "mining", kind: "phrase", note: "按粒度分离物料的设备总称，例如筛子 vibrating screen。" },
+    { id: "x13", en: "screen", zh: "筛子；筛分机", track: "mining", kind: "word", note: "mining 中通常指筛分设备；也可指筛网。" },
+    { id: "x14", en: "grinding mill", zh: "磨机", track: "mining", kind: "phrase", note: "用于磨矿；如 ball mill（球磨机）、rod mill（棒磨机）。" },
+    { id: "x15", en: "crusher", zh: "破碎机", track: "mining", kind: "word", note: "将大块物料破碎至较小粒度的设备。" },
+    { id: "x16", en: "screen aperture", zh: "筛孔；筛孔尺寸", track: "mining", kind: "phrase", note: "筛面开孔的尺寸，影响筛分粒度和效率。" },
+    { id: "x17", en: "particle", zh: "颗粒", track: "mining", kind: "word", note: "物料的微小组成单元；particle size 为粒度。" },
+    { id: "x18", en: "surface area", zh: "表面积", track: "mining", kind: "phrase", note: "矿物颗粒单位质量的比表面积会影响浮选和反应速率。" },
+    { id: "x19", en: "throughput", zh: "处理量；吞吐量", track: "mining", kind: "word", note: "单位时间内通过设备或流程处理的物料量。" },
+    { id: "x20", en: "cost", zh: "成本", track: "mining", kind: "word", note: "processing cost 加工成本；operating cost 运营成本。" },
+    { id: "x21", en: "ultrafine", zh: "超细粒的；超细的", track: "mining", kind: "word", note: "ultrafine particles 超细颗粒；也常写作 ultra-fine。" },
+    { id: "x22", en: "physicochemical properties", zh: "物理化学性质", track: "mining", kind: "phrase", note: "包括密度、磁性、导电性、表面化学性质等。" },
+    { id: "x23", en: "mineral processing plant", zh: "选厂；选矿厂", track: "mining", kind: "phrase", note: "进行矿石破碎、磨矿、分选和脱水等作业的工厂。" },
+    { id: "x24", en: "flowsheet", zh: "流程图；工艺流程", track: "mining", kind: "word", note: "表示选矿作业、设备及物流关系的流程图；亦写作 flow sheet。" },
+    { id: "x25", en: "fine grinding", zh: "细磨", track: "mining", kind: "phrase", note: "将物料磨至较细粒度，以促进矿物单体解离。" },
+    { id: "x26", en: "coarse grinding", zh: "粗磨", track: "mining", kind: "phrase", note: "磨矿流程前段的较粗粒度磨矿作业。" },
+    { id: "x27", en: "aggregate", zh: "集合体；集料", track: "mining", kind: "word", note: "矿物学中可指矿物集合体；工程材料中也指集料。" },
+    { id: "x28", en: "natural", zh: "天然的；自然的", track: "mining", kind: "word", note: "natural deposit 天然矿床；natural resources 自然资源。" },
+    { id: "x29", en: "mining", zh: "开采；采矿", track: "mining", kind: "word", note: "指矿产资源的开采活动；作动词时 mine。" },
+    { id: "x30", en: "profitability", zh: "盈利能力；盈利性", track: "mining", kind: "word", note: "衡量项目或流程产生利润能力的指标。" },
+    { id: "x31", en: "criterion", zh: "判定依据；标准", track: "mining", kind: "word", note: "复数 criteria；selection criterion 为选择标准。" },
+    { id: "x32", en: "market demand", zh: "市场需求", track: "mining", kind: "phrase", note: "影响矿产品开发、产量和价格的重要经济因素。" },
+    { id: "x33", en: "rock mass", zh: "岩体", track: "mining", kind: "concept", note: "由岩块及其结构面共同构成的地质体。" },
+    { id: "x34", en: "mineral deposit", zh: "矿床", track: "mining", kind: "concept", note: "具有开采利用价值的有用矿物富集体。" },
+    { id: "x35", en: "orebody", zh: "矿体", track: "mining", kind: "word", note: "矿床中具有一定形态、规模和品位的矿石实体；亦写作 ore body。" },
+    { id: "x36", en: "metallurgical extraction", zh: "冶金提取", track: "mining", kind: "phrase", note: "通过冶金过程从矿石或精矿中提取金属。" },
+    { id: "x37", en: "application", zh: "应用；用途", track: "mining", kind: "word", note: "industrial application 工业应用；application of a process 某工艺的应用。" },
+    { id: "x38", en: "copper", zh: "铜", track: "mining", kind: "word", note: "化学符号 Cu；copper ore 铜矿石。" },
+    { id: "x39", en: "waste rock", zh: "废石；围岩废石", track: "mining", kind: "phrase", note: "采矿过程中剥离或掘进产生、通常不进入选矿流程的岩石。" }
   ],
 
   equipment: [
